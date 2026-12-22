@@ -89,6 +89,22 @@
               <span>Перемешивать варианты ответа</span>
               <input type="checkbox" id="shuffleOptionsToggle" checked />
             </label>
+
+            <div class="cycle-setting">
+              <label class="toggle-row">
+                <span>Без повторов (пройти все 500)</span>
+                <input type="checkbox" id="noRepeatToggle" checked />
+              </label>
+              <div class="cycle-status" id="cycleStatusRow">
+                <div class="cycle-status-top">
+                  <span class="muted small" id="cycleStatusText">Пройдено: 0 из 500 (осталось 500)</span>
+                  <button class="text-btn hidden" id="resetCycleBtn" type="button">Сбросить</button>
+                </div>
+                <div class="cycle-track" aria-hidden="true">
+                  <div class="cycle-fill" id="cycleProgressBar"></div>
+                </div>
+              </div>
+            </div>
           </div>
 
           <div class="actions-stack">

@@ -4,6 +4,8 @@
   const STORAGE_MISTAKES = "netquiz_mistakes_v1";
   const STORAGE_SESSION = "netquiz_session_v1";
   const STORAGE_THEME = "netquiz_theme_v1";
+  const STORAGE_SEEN = "netquiz_seen_v1";
+  const STORAGE_PREFS = "netquiz_prefs_v1";
 
   const el = {
     homeBtn: document.getElementById("homeBtn"),
@@ -24,6 +26,11 @@
     statSession: document.getElementById("statSession"),
     countSelector: document.getElementById("countSelector"),
     shuffleOptionsToggle: document.getElementById("shuffleOptionsToggle"),
+    noRepeatToggle: document.getElementById("noRepeatToggle"),
+    cycleStatusRow: document.getElementById("cycleStatusRow"),
+    cycleStatusText: document.getElementById("cycleStatusText"),
+    resetCycleBtn: document.getElementById("resetCycleBtn"),
+    cycleProgressBar: document.getElementById("cycleProgressBar"),
     startBtn: document.getElementById("startBtn"),
     resumeBtn: document.getElementById("resumeBtn"),
     startMistakesFromHomeBtn: document.getElementById("startMistakesFromHomeBtn"),
@@ -74,6 +81,7 @@
   let questionsById = new Map();
   let selectedCount = 0; // 0 = all
   let mistakesMap = new Map(); // id -> { id, lastWrongText, wrongCount, updatedAt }
+  let seenIds = new Set(); // answered question IDs in the current no-repeat cycle
   let activeSession = null;
   let currentView = "loading";
 
@@ -158,6 +166,65 @@
     el.startMistakesFromHomeBtn.textContent = `Работа над ошибками (${count})`;
   }
 
+  function loadSeen() {
+    const raw = safeReadJSON(STORAGE_SEEN, []);
+    seenIds = new Set();
+    if (Array.isArray(raw)) {
+      for (const id of raw) {
+        if (questionsById.has(id)) {
+          seenIds.add(id);
+        }
+      }
+    }
+  }
+
+  function saveSeen() {
+    safeWriteJSON(STORAGE_SEEN, Array.from(seenIds));
+  }
+
+  function loadPrefs() {
+    const prefs = safeReadJSON(STORAGE_PREFS, null);
+    if (!prefs || typeof prefs !== "object") return;
+    if (typeof prefs.shuffleOptions === "boolean") {
+      el.shuffleOptionsToggle.checked = prefs.shuffleOptions;
+    }
+    if (typeof prefs.noRepeat === "boolean") {
+      el.noRepeatToggle.checked = prefs.noRepeat;
+    }
+    if (typeof prefs.selectedCount === "number" && [0, 25, 50, 100].includes(prefs.selectedCount)) {
+      selectedCount = prefs.selectedCount;
+      el.countSelector.querySelectorAll(".seg-btn").forEach((b) => {
+        b.classList.toggle("active", Number(b.dataset.count) === selectedCount);
+      });
+    }
+  }
+
+  function savePrefs() {
+    safeWriteJSON(STORAGE_PREFS, {
+      shuffleOptions: el.shuffleOptionsToggle.checked,
+      noRepeat: el.noRepeatToggle.checked,
+      selectedCount,
+    });
+  }
+
+  function updateCycleUI() {
+    const total = allQuestions.length;
+    const seen = seenIds.size;
+    const remaining = Math.max(0, total - seen);
+    const pct = total > 0 ? Math.round((seen / total) * 100) : 0;
+    const enabled = el.noRepeatToggle.checked;
+
+    el.cycleStatusRow.classList.toggle("disabled", !enabled);
+    el.cycleProgressBar.style.width = `${pct}%`;
+    el.resetCycleBtn.classList.toggle("hidden", seen === 0);
+
+    if (seen >= total && total > 0) {
+      el.cycleStatusText.textContent = `Цикл завершён: ${seen} из ${total}. Следующий запуск начнёт новый круг.`;
+    } else {
+      el.cycleStatusText.textContent = `Пройдено без повторов: ${seen} из ${total} (осталось ${remaining})`;
+    }
+  }
+
   function loadSession() {
     const s = safeReadJSON(STORAGE_SESSION, null);
     if (
@@ -202,6 +269,7 @@
     el.statTotal.textContent = String(allQuestions.length);
     el.totalQuestionsInfo.textContent = `В базе ${allQuestions.length} вопросов. При нажатии «Начать» порядок перемешивается.`;
     updateMistakeBadges();
+    updateCycleUI();
 
     if (activeSession) {
       const done = activeSession.correct + activeSession.wrong;
@@ -238,7 +306,18 @@
         return;
       }
     } else {
-      pool = shuffle(allQuestions);
+      const noRepeat = el.noRepeatToggle.checked;
+      let candidates = allQuestions;
+      if (noRepeat) {
+        let unseen = allQuestions.filter((q) => !seenIds.has(q.id));
+        if (unseen.length === 0) {
+          seenIds.clear();
+          saveSeen();
+          unseen = allQuestions;
+        }
+        candidates = unseen;
+      }
+      pool = shuffle(candidates);
       if (selectedCount > 0 && selectedCount < pool.length) {
         pool = pool.slice(0, selectedCount);
       }
@@ -372,6 +451,11 @@
     activeSession.answered = true;
     activeSession.selectedOptionIdx = origIdx;
 
+    if (activeSession.mode === "all" && el.noRepeatToggle.checked) {
+      seenIds.add(q.id);
+      saveSeen();
+    }
+
     if (chosen.isCorrect) {
       activeSession.correct++;
       if (activeSession.mode === "mistakes" && mistakesMap.has(q.id)) {
@@ -500,9 +584,19 @@
       mode === "mistakes" ? "Работа над ошибками завершена" : "Попытка завершена";
     el.resultsTitle.textContent =
       pct >= 90 ? "Отличный результат!" : pct >= 70 ? "Хороший результат" : "Есть над чем поработать";
+    const cycleComplete =
+      mode === "all" &&
+      el.noRepeatToggle.checked &&
+      allQuestions.length > 0 &&
+      seenIds.size >= allQuestions.length;
+
     el.resultsSubtitle.textContent =
       answered > 0
-        ? `Вы ответили на ${answered} вопросов. Неверные ответы автоматически сохранены в «Работу над ошибками».`
+        ? cycleComplete
+          ? `Вы ответили на ${answered} вопросов и полностью завершили круг из ${allQuestions.length} вопросов без повторов! Следующая попытка начнёт новый цикл.`
+          : el.noRepeatToggle.checked && mode === "all"
+            ? `Вы ответили на ${answered} вопросов. В цикле без повторов пройдено ${seenIds.size} из ${allQuestions.length} (осталось ${Math.max(0, allQuestions.length - seenIds.size)}).`
+            : `Вы ответили на ${answered} вопросов. Неверные ответы автоматически сохранены в «Работу над ошибками».`
         : "Вы завершили попытку без ответов.";
 
     el.resCorrect.textContent = String(correct);
@@ -576,7 +670,9 @@
       }
       allQuestions = data;
       questionsById = new Map(data.map((q) => [q.id, q]));
+      loadPrefs();
       loadMistakes();
+      loadSeen();
       loadSession();
       renderStartView();
     } catch (err) {
@@ -599,6 +695,18 @@
     el.countSelector.querySelectorAll(".seg-btn").forEach((b) => {
       b.classList.toggle("active", b === btn);
     });
+    savePrefs();
+  });
+
+  el.shuffleOptionsToggle.addEventListener("change", () => savePrefs());
+  el.noRepeatToggle.addEventListener("change", () => {
+    savePrefs();
+    updateCycleUI();
+  });
+  el.resetCycleBtn.addEventListener("click", () => {
+    seenIds.clear();
+    saveSeen();
+    updateCycleUI();
   });
 
   el.startBtn.addEventListener("click", () => startQuiz("all"));

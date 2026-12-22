@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Тесты — Компьютерные сети</title>
+    <meta
+      name="description"
+      content="Интерактивные тесты по компьютерным сетям (500 вопросов) с перемешиванием, подсветкой ответов и списком работы над ошибками."
+    />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <button class="brand" id="homeBtn" type="button" title="На главную">
+          <span class="brand-dot" aria-hidden="true"></span>
+          <span class="brand-title">Компьютерные сети</span>
+        </button>
+
+        <div class="topbar-actions">
+          <button class="pill-btn" id="mistakesNavBtn" type="button">
+            <span>Работа над ошибками</span>
+            <span class="badge badge-danger" id="mistakesCountBadge">0</span>
+          </button>
+          <button
+            class="icon-btn"
+            id="themeToggleBtn"
+            type="button"
+            aria-label="Переключить тему"
+            title="Светлая / тёмная тема"
+          >
+            <span id="themeIcon" aria-hidden="true">🌙</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="container">
+        <!-- LOADING / ERROR -->
+        <section class="card view" id="loadingView">
+          <p class="muted center">Загрузка вопросов...</p>
+        </section>
+
+        <section class="card view hidden" id="errorView">
+          <h2>Не удалось загрузить тесты</h2>
+          <p class="muted" id="errorMessage"></p>
+          <button class="btn btn-primary" id="retryLoadBtn" type="button">
+            Повторить
+          </button>
+        </section>
+
+        <!-- START VIEW -->
+        <section class="card view hidden" id="startView">
+          <div class="hero">
+            <span class="eyebrow">Тренажёр для подготовки</span>
+            <h1>Тесты по компьютерным сетям</h1>
+            <p class="muted" id="totalQuestionsInfo">
+              Загружено 500 вопросов с вариантами ответов.
+            </p>
+          </div>
+
+          <div class="stats-grid">
+            <div class="stat-box">
+              <span class="stat-label">Всего вопросов</span>
+              <span class="stat-value" id="statTotal">500</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">В списке ошибок</span>
+              <span class="stat-value text-danger" id="statMistakes">0</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">Прогресс сохранён</span>
+              <span class="stat-value" id="statSession">Нет</span>
+            </div>
+          </div>
+
+          <div class="settings-panel">
+            <div class="setting-group">
+              <span class="setting-label">Количество вопросов</span>
+              <div class="segmented" id="countSelector" role="radiogroup" aria-label="Количество вопросов">
+                <button type="button" class="seg-btn" data-count="25">25</button>
+                <button type="button" class="seg-btn" data-count="50">50</button>
+                <button type="button" class="seg-btn" data-count="100">100</button>
+                <button type="button" class="seg-btn active" data-count="0">Все</button>
+              </div>
+            </div>
+
+            <label class="toggle-row">
+              <span>Перемешивать варианты ответа</span>
+              <input type="checkbox" id="shuffleOptionsToggle" checked />
+            </label>
+          </div>
+
+          <div class="actions-stack">
+            <button class="btn btn-primary btn-lg" id="startBtn" type="button">
+              Начать
+            </button>
+            <button class="btn btn-secondary btn-lg hidden" id="resumeBtn" type="button">
+              Продолжить прошлую попытку
+            </button>
+            <button class="btn btn-danger-outline btn-lg hidden" id="startMistakesFromHomeBtn" type="button">
+              Работа над ошибками
+            </button>
+          </div>
+        </section>
+
+        <!-- QUIZ VIEW -->
+        <section class="card view hidden" id="quizView">
+          <div class="quiz-header">
+            <div class="quiz-meta">
+              <span class="mode-tag" id="modeTag">Все вопросы</span>
+              <span class="muted" id="progressText">Вопрос 1 из 500</span>
+            </div>
+            <div class="score-pills">
+              <span class="mini-pill correct" title="Верно">✓ <span id="liveCorrect">0</span></span>
+              <span class="mini-pill wrong" title="Неверно">✕ <span id="liveWrong">0</span></span>
+            </div>
+          </div>
+
+          <div class="progress-track" aria-hidden="true">
+            <div class="progress-fill" id="progressBar"></div>
+          </div>
+
+          <div class="question-block">
+            <div class="question-id muted" id="questionIdLabel">Вопрос #1</div>
+            <h2 class="question-text" id="questionText"></h2>
+          </div>
+
+          <div class="options-list" id="optionsList"></div>
+
+          <div class="feedback-bar hidden" id="feedbackBar" role="status" aria-live="polite">
+            <span id="feedbackIcon" aria-hidden="true"></span>
+            <span id="feedbackText"></span>
+          </div>
+
+          <div class="quiz-footer">
+            <button class="btn btn-ghost" id="finishEarlyBtn" type="button">
+              Завершить
+            </button>
+            <div class="footer-right">
+              <span class="kbd-hint muted">Клавиши 1–5 и Enter</span>
+              <button class="btn btn-primary" id="nextBtn" type="button" disabled>
+                Далее
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- RESULTS VIEW -->
+        <section class="card view hidden" id="resultsView">
+          <div class="hero">
+            <span class="eyebrow" id="resultsEyebrow">Попытка завершена</span>
+            <h1 id="resultsTitle">Результат</h1>
+            <p class="muted" id="resultsSubtitle"></p>
+          </div>
+
+          <div class="stats-grid">
+            <div class="stat-box">
+              <span class="stat-label">Правильных</span>
+              <span class="stat-value text-success" id="resCorrect">0</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">Ошибок</span>
+              <span class="stat-value text-danger" id="resWrong">0</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">Точность</span>
+              <span class="stat-value" id="resPercent">0%</span>
+            </div>
+          </div>
+
+          <div class="actions-stack">
+            <button class="btn btn-danger-outline btn-lg hidden" id="reviewMistakesAfterBtn" type="button">
+              Пройти работу над ошибками
+            </button>
+            <button class="btn btn-primary btn-lg" id="restartBtn" type="button">
+              Начать заново (перемешать)
+            </button>
+            <button class="btn btn-secondary btn-lg" id="backHomeFromResultsBtn" type="button">
+              На главную
+            </button>
+          </div>
+
+          <div class="session-mistakes hidden" id="sessionMistakesBlock">
+            <h3>Ошибки в этой попытке</h3>
+            <div class="mistakes-list" id="sessionMistakesList"></div>
+          </div>
+        </section>
+
+        <!-- MISTAKES VIEW -->
+        <section class="card view hidden" id="mistakesView">
+          <div class="mistakes-header">
+            <div>
+              <h2>Работа над ошибками</h2>
+              <p class="muted" id="mistakesSubtitle">
+                Сюда автоматически попадают все вопросы, на которые вы ответили неверно.
+              </p>
+            </div>
+            <div class="mistakes-actions">
+              <button class="btn btn-primary" id="practiceMistakesBtn" type="button">
+                Пройти ошибки
+              </button>
+              <button class="btn btn-danger-outline" id="clearMistakesBtn" type="button">
+                Очистить
+              </button>
+            </div>
+          </div>
+
+          <div class="confirm-bar hidden" id="clearConfirmBar">
+            <span>Удалить все вопросы из списка ошибок?</span>
+            <div class="confirm-actions">
+              <button class="btn btn-danger btn-sm" id="confirmClearYes" type="button">Да, очистить</button>
+              <button class="btn btn-ghost btn-sm" id="confirmClearNo" type="button">Отмена</button>
+            </div>
+          </div>
+
+          <div class="empty-state hidden" id="mistakesEmpty">
+            <div class="empty-icon" aria-hidden="true">🎉</div>
+            <h3>Список ошибок пуст</h3>
+            <p class="muted">
+              Все неверные ответы будут сохраняться здесь, чтобы вы могли легко их повторить.
+            </p>
+            <button class="btn btn-primary" id="goStartFromEmptyBtn" type="button">
+              Перейти к тесту
+            </button>
+          </div>
+
+          <div class="mistakes-list" id="mistakesList"></div>
+
+          <div class="quiz-footer">
+            <button class="btn btn-ghost" id="backHomeFromMistakesBtn" type="button">
+              ← На главную
+            </button>
+            <span class="muted small" id="mistakesFooterInfo"></span>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script src="./app.js"></script>
+  </body>
+</html>

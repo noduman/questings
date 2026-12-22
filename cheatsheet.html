@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Шпора — Компьютерные сети (без паттернов)</title>
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+        color: #111;
+        background: #f3f4f6;
+        padding: 16px;
+        line-height: 1.32;
+      }
+
+      .toolbar {
+        max-width: 210mm;
+        margin: 0 auto 12px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+        font-size: 13px;
+      }
+
+      .toolbar-btns {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      a.btn-link {
+        display: inline-flex;
+        align-items: center;
+        padding: 7px 14px;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        background: #fff;
+        color: #111;
+        text-decoration: none;
+        font: inherit;
+        font-weight: 600;
+      }
+
+      a.btn-link:hover {
+        background: #f8fafc;
+      }
+
+      button {
+        padding: 7px 14px;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        background: #fff;
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      button.primary {
+        background: #111827;
+        color: #fff;
+        border-color: #111827;
+      }
+
+      .sheet {
+        max-width: 210mm;
+        margin: 0 auto;
+        background: #fff;
+        padding: 10mm 10mm;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+        font-size: 8.6pt;
+      }
+
+      .sheet.pocket {
+        max-width: 105mm;
+        padding: 4mm;
+        font-size: 6.4pt;
+        line-height: 1.24;
+      }
+
+      .sheet-title {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        border-bottom: 1.5px solid #111;
+        padding-bottom: 3px;
+        margin-bottom: 6px;
+        font-weight: 800;
+        font-size: 1.15em;
+      }
+
+      .sheet-title span.legend {
+        font-weight: 500;
+        font-size: 0.78em;
+        color: #444;
+      }
+
+      .cols {
+        column-count: 3;
+        column-gap: 4.5mm;
+        column-rule: 0.5px solid #d1d5db;
+      }
+
+      .sheet.pocket .cols {
+        column-count: 2;
+        column-gap: 3mm;
+      }
+
+      .box {
+        break-inside: avoid;
+        border: 0.75px solid #9ca3af;
+        border-radius: 3px;
+        padding: 3.5px 5px;
+        margin-bottom: 4.5px;
+      }
+
+      .box h2 {
+        font-size: 0.92em;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+        border-bottom: 0.5px solid #9ca3af;
+        padding-bottom: 1.5px;
+        margin-bottom: 2.5px;
+      }
+
+      .box p {
+        margin-bottom: 1.5px;
+      }
+
+      .box p:last-child {
+        margin-bottom: 0;
+      }
+
+      b {
+        font-weight: 700;
+      }
+
+      .mono {
+        font-family: ui-monospace, SFMono-Regular, Consolas, "Courier New", monospace;
+        font-size: 0.93em;
+      }
+
+      table.osi {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.9em;
+      }
+
+      table.osi td {
+        padding: 0.8px 2px;
+        border-bottom: 0.5px dotted #d1d5db;
+        vertical-align: top;
+      }
+
+      table.osi tr:last-child td {
+        border-bottom: none;
+      }
+
+      table.osi td:first-child {
+        font-weight: 700;
+        white-space: nowrap;
+        width: 1%;
+      }
+
+      .ports-line {
+        font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+        font-size: 0.91em;
+        line-height: 1.38;
+      }
+
+      .ports-line b {
+        font-weight: 800;
+      }
+
+      .cut-note {
+        margin-top: 4px;
+        text-align: center;
+        font-size: 0.76em;
+        color: #555;
+      }
+
+      @media print {
+        @page {
+          size: A4 portrait;
+          margin: 6mm;
+        }
+        body {
+          background: #fff;
+          padding: 0;
+        }
+        .toolbar {
+          display: none;
+        }
+        .sheet {
+          box-shadow: none;
+          max-width: none;
+          padding: 0;
+        }
+        .sheet.pocket {
+          max-width: 105mm;
+          border: 1px dashed #9ca3af;
+          padding: 3.5mm;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="toolbar">
+      <span>Ультра-краткая шпора по вопросам <strong>«Без паттернов»</strong> (1 лист A4 или карманный формат)</span>
+      <div class="toolbar-btns">
+        <a class="btn-link" href="./">← К тестам</a>
+        <button id="toggleSizeBtn" type="button">Формат: A4</button>
+        <button class="primary" id="printBtn" type="button">Печать (Ctrl+P)</button>
+      </div>
+    </div>
+
+    <main class="sheet" id="sheet">
+      <div class="sheet-title">
+        <span>КОМПЬЮТЕРНЫЕ СЕТИ · БЕЗ ПАТТЕРНОВ</span>
+        <span class="legend"><b>U</b>=UDP · <b>T</b>=TCP · <b>·</b>=разделитель · <b>→</b>=порядок</span>
+      </div>
+
+      <div class="cols">
+        <section class="box">
+          <h2>Порты (по возрастанию)</h2>
+          <p class="ports-line">
+            <b>22</b>:SSH · <b>23</b>:Telnet · <b>25</b>:SMTP · <b>U53</b>:DNS · <b>80</b>:HTTP · <b>110</b>:POP3 · <b>U161</b>:SNMP-опрос · <b>U162</b>:SNMP-trap · <b>T179</b>:BGP · <b>443</b>:HTTPS · <b>U514</b>:Syslog · <b>830</b>:NETCONF/SSH · <b>1883</b>:MQTT · <b>5201</b>:iperf3 · <b>6653</b>:OpenFlow
+          </p>
+          <p>Диапазоны: все <b>0–65535</b> · well-known <b>0–1023</b> · эфемерные <b>49152–65535</b> · порт = ID прилож. L4</p>
+        </section>
+
+        <section class="box">
+          <h2>OSI (7 ур.) &amp; TCP/IP (4 ур.)</h2>
+          <table class="osi">
+            <tr><td>L7</td><td><b>прикладной</b> · HTTP</td></tr>
+            <tr><td>L6</td><td><b>представл.</b> · код/сжатие/шифр</td></tr>
+            <tr><td>L5</td><td><b>сеансовый</b> · сеансы</td></tr>
+            <tr><td>L4</td><td><b>транспорт</b> · порты · сегмент(TCP) · TCP</td></tr>
+            <tr><td>L3</td><td><b>сетевой</b> · IP/маршр. · пакет · router · IP · =TCP/IP «Интернет»</td></tr>
+            <tr><td>L2</td><td><b>канальный</b> · MAC/FCS · кадр · switch</td></tr>
+            <tr><td>L1</td><td><b>физический</b> · биты · hub</td></tr>
+          </table>
+          <p>Орг.: <b>ISO</b> · верх→вниз: <b>прикл., представл., сеанс.</b></p>
+        </section>
+
+        <section class="box">
+          <h2>IPv4 / IPv6 / CIDR / Размеры</h2>
+          <p><b>Длины:</b> IPv4:<b>32б</b> · IPv6:<b>128б</b> · MAC:<b>48б</b> (bcast <b>FF×6</b>) · мин.кадр Eth:<b>64Б</b> · MTU:<b>1500Б</b> · UDP:<b>8Б</b> · TCP:<b>20Б</b></p>
+          <p><b>RFC1918:</b> A:<b>10.0.0.0/8</b> · B:<b>172.16.0.0/12</b> · C:<b>192.168.0.0/16</b> (192.168.1.10 = кл.<b>C</b>)</p>
+          <p><b>Маски:</b> B:<b>255.255.0.0</b> · /26:<b>.192</b> (≥50 узл) · /30:<b>.252</b></p>
+          <p><b>Узлов:</b> ф-ла <b>2^h−2</b> · /24:<b>254</b> · /27:<b>30</b> · /30:<b>2</b></p>
+          <p><b>Расчёт:</b> 192.168.10.77/26 → сеть <b>.64</b> · bcast <b>.127</b></p>
+          <p><b>APIPA:</b> 169.254/16 = <b>нет DHCP</b> · default: <b>0.0.0.0/0</b></p>
+          <p><b>IPv6:</b> зачем:<b>исчерп.IPv4</b> · loopback:<b>::1</b> · нет:<b>broadcast</b> · 2001:0db8:0..0:0001→<b>2001:db8::1</b></p>
+        </section>
+
+        <section class="box">
+          <h2>IEEE 802. · Wi-Fi · IoT</h2>
+          <p><b>802.:</b> 1D:<b>STP</b> · 1Q:<b>VLAN</b> · 1w:<b>RSTP</b> · 3ad/1AX:<b>LACP</b> · 3at:<b>PoE+(30Вт)</b> · 11:<b>Wi-Fi</b> · 15.4:<b>Zigbee</b></p>
+          <p><b>Wi-Fi:</b> n:<b>4</b> · ac:<b>5</b> · ax:<b>6</b> · be:<b>7(MLO)</b> · 6E:<b>6 ГГц</b></p>
+          <p><b>2.4 ГГц:</b> неперекр. <b>1, 6, 11</b> · лучше:<b>−50 дБм</b></p>
+          <p><b>WPS откл.:</b> уязв.PIN к перебору</p>
+          <p><b>Сотовая:</b> 4G:<b>LTE</b> · 5G:<b>20 Гбит/с</b></p>
+        </section>
+
+        <section class="box">
+          <h2>Ethernet · Кабели · Коммутация</h2>
+          <p><b>LAN среда:</b> вит.пара · разъём:<b>RJ-45</b> · экран:<b>STP/FTP</b></p>
+          <p><b>Скорость/длина:</b> Cat5e:<b>1 Г/с</b> · Cat6A:<b>10 Г/с на 100 м</b> · 100/1000BASE-T:<b>100 м</b> (1 Г/с вит.пара)</p>
+          <p><b>Беспр.:</b> радиоволны · <b>полудуплекс:</b> CSMA/CD</p>
+          <p><b>Switch:</b> по <b>MAC получ.</b> · aging:<b>300 с</b> · порт:<b>домен коллизий</b> · неск.VLAN:<b>trunk</b></p>
+          <p><b>3-ур.модель:</b> доступа, распределения, ядра</p>
+        </section>
+
+        <section class="box">
+          <h2>Маршрутизация &amp; Cisco IOS</h2>
+          <p><b>AD:</b> stat:<b>1</b> · OSPF:<b>110</b> · RIP:<b>120</b></p>
+          <p><b>RIP:</b> дист.-векторный · метрика:<b>hop count</b> · макс:<b>15</b></p>
+          <p><b>OSPF:</b> backbone:<b>area 0</b> · IP-прото:<b>89</b> · AS:<b>ASN</b></p>
+          <p><b>STP:</b> prio:<b>32768</b> · RSTP:<b>быстр. сходимость</b> · FHRP:<b>HSRP, VRRP, GLBP</b></p>
+          <p><b>Статич.:</b> вручную адм. · <b>std ACL:</b> по src IP</p>
+          <p class="mono"><b>CLI:</b> show mac address-table · show ip route · switchport access vlan 10 · ip route 10.2.0.0 255.255.0.0 192.168.1.2 · network 192.168.1.0 0.0.0.255 area 0</p>
+        </section>
+
+        <section class="box">
+          <h2>TCP/UDP · HTTP · DNS · DHCP</h2>
+          <p><b>TCP:</b> hs <b>SYN→SYN-ACK→ACK</b> · закр:<b>FIN</b> · flow:<b>переполн. буфера получ.</b></p>
+          <p><b>VoIP:</b> задержка+джиттер · DSCP <b>EF</b> · G.114:<b>≤150 мс</b></p>
+          <p><b>QUIC(H3):</b> UDP · <b>TLS:</b> 1.3 · <b>L4 LB:</b> IP+порты</p>
+          <p><b>HTTP:</b> получ:<b>GET</b> · отпр:<b>POST</b> · 4xx:<b>клиент</b> · 404:<b>не найден</b> · 500:<b>ошибка сервера</b></p>
+          <p><b>DNS:</b> A:<b>IPv4</b> · AAAA:<b>IPv6</b> · MX:<b>почта</b></p>
+          <p><b>DORA:</b> Discover→Offer→Request→Ack</p>
+          <p><b>Траблшутинг:</b> ping IP✓/имя✕→<b>DNS</b> · 169.254→<b>DHCP</b></p>
+        </section>
+
+        <section class="box">
+          <h2>Облака · Docker · K8s · SDN</h2>
+          <p><b>VPC+IGW:</b> публичная · <b>private→inet:</b> NAT Gateway · <b>Azure:</b> VNet · <b>2 офиса VPN:</b> site-to-site · <b>VXLAN:</b> VTEP</p>
+          <p><b>Docker:</b> bridge · <b>CNI:</b> Calico, Flannel, Cilium · <b>ClusterIP:</b> только внутри кластера</p>
+          <p><b>SDN(ONF):</b> прилож./упр./инфра · <b>юг:</b> контр↔устр., <b>OpenFlow</b> (Flow-Mod) · <b>север:</b> REST API · <b>В–З:</b> контр↔контр</p>
+          <p><b>Контр.:</b> ODL, ONOS, Ryu · <b>vSwitch:</b> Open vSwitch</p>
+        </section>
+
+        <section class="box">
+          <h2>NetDevOps · Ansible · NETCONF</h2>
+          <p><b>VCS:</b> Git · <b>gNMI:</b> gRPC · <b>Python SSH:</b> Netmiko (на Paramiko) · <span class="mono">send_config_set()</span> · <b>NAPALM:</b> <span class="mono">compare_config()</span></p>
+          <p><b>Ansible:</b> сценарий:<b>playbook</b> · хосты:<b>inventory</b> · тест:<b>--check</b></p>
+          <p><b>NETCONF:</b> моделир:<b>YANG</b> · формат:<b>XML</b> · изм:<b>edit-config</b> · черновик:<b>candidate</b></p>
+        </section>
+
+        <section class="box">
+          <h2>Безопасн. · SNMP · Wireshark · iperf3</h2>
+          <p><b>CIA:</b> конф., цел., дост. · <b>сам распр.:</b> червь · <b>перебор:</b> brute force · <b>симм:</b> AES · <b>асимм:</b> RSA</p>
+          <p><b>SNMP:</b> база <b>MIB</b> · шифр+auth:<b>SNMPv3</b> · монитор:<b>Zabbix, PRTG, Nagios</b></p>
+          <p class="mono"><b>Wireshark:</b> SYN→tcp.flags.syn==1 · IP→ip.addr==192.168.1.10 · HTTP→http · 443→tcp.port==443 · CLI:<b>tcpdump</b></p>
+          <p class="mono"><b>iperf3:</b> srv→<b>-s</b> · cli→<b>-c 10.0.0.5</b></p>
+        </section>
+
+        <section class="box">
+          <h2>История · Сертификация · Аббрев.</h2>
+          <p><b>ARPANET:</b> МО США · <b>1969</b> · TCP/IP:<b>1.01.1983</b> · <b>Ethernet:</b> Xerox PARC · <b>WWW:</b> Тим Бернерс-Ли · <b>TCP/IP авт.:</b> Серф и Кан · <b>MAN:</b> город · <b>WAN:</b> интернет · <b>терминаторы:</b> шина</p>
+          <p><b>Cisco:</b> CCNA→CCNP→<b>CCIE</b>(эксп) · <b>JNCIA:</b> Juniper · <b>симулятор:</b> Packet Tracer · <b>роль:</b> сетевой инженер</p>
+          <p><b>Расшифровки:</b> OSI:Open Systems Interconn. · PDU:Protocol Data Unit · CIDR:Classless Inter-Domain Routing · SDN:Software-Defined Net. · HTTP:HyperText Transfer Proto. · LPWAN:Low-Power Wide-Area Net. · SNMP:Simple Net. Mgmt Proto. · SASE:Secure Access Service Edge · CCNA:Cisco Cert. Net. Assoc.</p>
+        </section>
+      </div>
+      <div class="cut-note">Вместится на 1 лист A4 (или карточку 105×148 мм в режиме «Карманная»)</div>
+    </main>
+
+    <script>
+      const sheet = document.getElementById("sheet");
+      const toggleBtn = document.getElementById("toggleSizeBtn");
+      document.getElementById("printBtn").addEventListener("click", () => window.print());
+      toggleBtn.addEventListener("click", () => {
+        const isPocket = sheet.classList.toggle("pocket");
+        toggleBtn.textContent = isPocket ? "Формат: Карманная" : "Формат: A4";
+      });
+    </script>
+  </body>
+</html>

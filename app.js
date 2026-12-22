@@ -24,9 +24,12 @@
     statTotal: document.getElementById("statTotal"),
     statMistakes: document.getElementById("statMistakes"),
     statSession: document.getElementById("statSession"),
+    categorySelector: document.getElementById("categorySelector"),
+    categoryHint: document.getElementById("categoryHint"),
     countSelector: document.getElementById("countSelector"),
     shuffleOptionsToggle: document.getElementById("shuffleOptionsToggle"),
     noRepeatToggle: document.getElementById("noRepeatToggle"),
+    noRepeatLabel: document.getElementById("noRepeatLabel"),
     cycleStatusRow: document.getElementById("cycleStatusRow"),
     cycleStatusText: document.getElementById("cycleStatusText"),
     resetCycleBtn: document.getElementById("resetCycleBtn"),
@@ -78,12 +81,76 @@
   };
 
   let allQuestions = [];
+  let noPatternQuestions = [];
   let questionsById = new Map();
+  let selectedCategory = "all"; // "all" | "no-pattern"
   let selectedCount = 0; // 0 = all
   let mistakesMap = new Map(); // id -> { id, lastWrongText, wrongCount, updatedAt }
   let seenIds = new Set(); // answered question IDs in the current no-repeat cycle
   let activeSession = null;
   let currentView = "loading";
+
+  const RE_TOLKO = /(^|[^а-яё])только([^а-яё]|$)/i;
+  const RE_ILI = /(^|[^а-яё])или([^а-яё]|$)/i;
+  const RE_I = /(^|[^а-яё])и([^а-яё]|$)/i;
+
+  function isPatternFree(q) {
+    if (!q || !Array.isArray(q.options) || q.options.length < 2) return false;
+    const correct = q.options.find((o) => o.isCorrect);
+    const wrongs = q.options.filter((o) => !o.isCorrect);
+    if (!correct || wrongs.length === 0) return false;
+
+    const cT = correct.text.trim();
+    const cL = cT.length;
+    const cW = cT.split(/\s+/).filter(Boolean).length;
+    const lens = q.options.map((o) => o.text.trim().length).sort((a, b) => b - a);
+    const gap = lens[0] - lens[1];
+    const avgW = wrongs.reduce((sum, o) => sum + o.text.trim().length, 0) / wrongs.length;
+
+    if (gap >= 11 && cL === lens[0]) return false;
+    if (cL >= 51) return false;
+    if (cW >= 8) return false;
+    if (avgW > 0 && cL >= 1.5 * avgW && cL >= 20) return false;
+    if (cT.includes("(") && !wrongs.some((o) => o.text.includes("("))) return false;
+    if (RE_ILI.test(cT)) return false;
+    if (wrongs.some((o) => RE_TOLKO.test(o.text)) && !RE_TOLKO.test(cT)) return false;
+    if (RE_I.test(cT) && !wrongs.some((o) => RE_I.test(o.text)) && cL >= 20) return false;
+
+    return true;
+  }
+
+  function getCategoryPool(category) {
+    return category === "no-pattern" ? noPatternQuestions : allQuestions;
+  }
+
+  function updateCategoryUI() {
+    el.categorySelector.querySelectorAll(".seg-btn").forEach((b) => {
+      const cat = b.dataset.category;
+      const isActive = cat === selectedCategory;
+      b.classList.toggle("active", isActive);
+      if (cat === "all") {
+        b.textContent = `Все вопросы (${allQuestions.length})`;
+      } else if (cat === "no-pattern") {
+        b.textContent = `Без паттернов (${noPatternQuestions.length})`;
+      }
+    });
+
+    const pool = getCategoryPool(selectedCategory);
+    el.statTotal.textContent = String(pool.length);
+
+    if (selectedCategory === "no-pattern") {
+      el.categoryHint.textContent =
+        "Порты, уровни OSI, IP/CIDR, команды, протоколы, числа — ответы нельзя вычислить по длине или словам-маркерам.";
+      el.totalQuestionsInfo.textContent =
+        `Категория «Без паттернов»: ${pool.length} из ${allQuestions.length} вопросов, где длина и маркеры не подсказывают ответ.`;
+    } else {
+      el.categoryHint.textContent = "Все вопросы из базы";
+      el.totalQuestionsInfo.textContent =
+        `В базе ${allQuestions.length} вопросов. При нажатии «Начать» порядок перемешивается.`;
+    }
+
+    el.noRepeatLabel.textContent = `Без повторов (пройти все ${pool.length})`;
+  }
 
   function safeReadJSON(key, fallback) {
     try {
@@ -191,6 +258,9 @@
     if (typeof prefs.noRepeat === "boolean") {
       el.noRepeatToggle.checked = prefs.noRepeat;
     }
+    if (typeof prefs.selectedCategory === "string" && ["all", "no-pattern"].includes(prefs.selectedCategory)) {
+      selectedCategory = prefs.selectedCategory;
+    }
     if (typeof prefs.selectedCount === "number" && [0, 25, 50, 100].includes(prefs.selectedCount)) {
       selectedCount = prefs.selectedCount;
       el.countSelector.querySelectorAll(".seg-btn").forEach((b) => {
@@ -203,13 +273,15 @@
     safeWriteJSON(STORAGE_PREFS, {
       shuffleOptions: el.shuffleOptionsToggle.checked,
       noRepeat: el.noRepeatToggle.checked,
+      selectedCategory,
       selectedCount,
     });
   }
 
   function updateCycleUI() {
-    const total = allQuestions.length;
-    const seen = seenIds.size;
+    const pool = getCategoryPool(selectedCategory);
+    const total = pool.length;
+    const seen = pool.reduce((cnt, q) => cnt + (seenIds.has(q.id) ? 1 : 0), 0);
     const remaining = Math.max(0, total - seen);
     const pct = total > 0 ? Math.round((seen / total) * 100) : 0;
     const enabled = el.noRepeatToggle.checked;
@@ -266,8 +338,7 @@
   }
 
   function renderStartView() {
-    el.statTotal.textContent = String(allQuestions.length);
-    el.totalQuestionsInfo.textContent = `В базе ${allQuestions.length} вопросов. При нажатии «Начать» порядок перемешивается.`;
+    updateCategoryUI();
     updateMistakeBadges();
     updateCycleUI();
 
@@ -297,6 +368,7 @@
   function startQuiz(mode) {
     const shuffleOptions = el.shuffleOptionsToggle.checked;
     let pool = [];
+    const category = mode === "mistakes" ? "all" : selectedCategory;
     if (mode === "mistakes") {
       pool = Array.from(mistakesMap.keys())
         .map((id) => questionsById.get(id))
@@ -306,14 +378,15 @@
         return;
       }
     } else {
+      const basePool = getCategoryPool(category);
       const noRepeat = el.noRepeatToggle.checked;
-      let candidates = allQuestions;
+      let candidates = basePool;
       if (noRepeat) {
-        let unseen = allQuestions.filter((q) => !seenIds.has(q.id));
+        let unseen = basePool.filter((q) => !seenIds.has(q.id));
         if (unseen.length === 0) {
-          seenIds.clear();
+          basePool.forEach((q) => seenIds.delete(q.id));
           saveSeen();
-          unseen = allQuestions;
+          unseen = basePool;
         }
         candidates = unseen;
       }
@@ -325,6 +398,7 @@
 
     activeSession = {
       mode,
+      category,
       items: buildSessionItems(pool, shuffleOptions),
       index: 0,
       answered: false,
@@ -355,9 +429,16 @@
     const num = activeSession.index + 1;
     const answeredCount = activeSession.correct + activeSession.wrong;
 
+    const isHardMode =
+      activeSession.mode !== "mistakes" && activeSession.category === "no-pattern";
     el.modeTag.textContent =
-      activeSession.mode === "mistakes" ? "Работа над ошибками" : "Основной тест";
+      activeSession.mode === "mistakes"
+        ? "Работа над ошибками"
+        : isHardMode
+          ? "Без паттернов"
+          : "Основной тест";
     el.modeTag.classList.toggle("mistakes-mode", activeSession.mode === "mistakes");
+    el.modeTag.classList.toggle("hard-mode", isHardMode);
     el.progressText.textContent = `Вопрос ${num} из ${total}`;
     el.liveCorrect.textContent = String(activeSession.correct);
     el.liveWrong.textContent = String(activeSession.wrong);
@@ -575,27 +656,35 @@
     const answered = correct + wrong;
     const pct = answered > 0 ? Math.round((correct / answered) * 100) : 0;
     const mode = activeSession.mode;
+    const category = activeSession.category || "all";
     const sessionMistakes = activeSession.sessionMistakes.slice();
 
     activeSession = null;
     saveSession();
 
+    const pool = getCategoryPool(category);
+    const seenInPool = pool.reduce((cnt, q) => cnt + (seenIds.has(q.id) ? 1 : 0), 0);
+
     el.resultsEyebrow.textContent =
-      mode === "mistakes" ? "Работа над ошибками завершена" : "Попытка завершена";
+      mode === "mistakes"
+        ? "Работа над ошибками завершена"
+        : category === "no-pattern"
+          ? "Категория «Без паттернов» завершена"
+          : "Попытка завершена";
     el.resultsTitle.textContent =
       pct >= 90 ? "Отличный результат!" : pct >= 70 ? "Хороший результат" : "Есть над чем поработать";
     const cycleComplete =
       mode === "all" &&
       el.noRepeatToggle.checked &&
-      allQuestions.length > 0 &&
-      seenIds.size >= allQuestions.length;
+      pool.length > 0 &&
+      seenInPool >= pool.length;
 
     el.resultsSubtitle.textContent =
       answered > 0
         ? cycleComplete
-          ? `Вы ответили на ${answered} вопросов и полностью завершили круг из ${allQuestions.length} вопросов без повторов! Следующая попытка начнёт новый цикл.`
+          ? `Вы ответили на ${answered} вопросов и полностью завершили круг из ${pool.length} вопросов без повторов! Следующая попытка начнёт новый цикл.`
           : el.noRepeatToggle.checked && mode === "all"
-            ? `Вы ответили на ${answered} вопросов. В цикле без повторов пройдено ${seenIds.size} из ${allQuestions.length} (осталось ${Math.max(0, allQuestions.length - seenIds.size)}).`
+            ? `Вы ответили на ${answered} вопросов. В цикле без повторов пройдено ${seenInPool} из ${pool.length} (осталось ${Math.max(0, pool.length - seenInPool)}).`
             : `Вы ответили на ${answered} вопросов. Неверные ответы автоматически сохранены в «Работу над ошибками».`
         : "Вы завершили попытку без ответов.";
 
@@ -669,6 +758,7 @@
         throw new Error("Файл tests.json пуст или имеет неверный формат.");
       }
       allQuestions = data;
+      noPatternQuestions = data.filter(isPatternFree);
       questionsById = new Map(data.map((q) => [q.id, q]));
       loadPrefs();
       loadMistakes();
@@ -688,6 +778,15 @@
   el.themeToggleBtn.addEventListener("click", () => toggleTheme());
   el.retryLoadBtn.addEventListener("click", () => loadQuestions());
 
+  el.categorySelector.addEventListener("click", (e) => {
+    const btn = e.target.closest(".seg-btn");
+    if (!btn) return;
+    selectedCategory = btn.dataset.category === "no-pattern" ? "no-pattern" : "all";
+    savePrefs();
+    updateCategoryUI();
+    updateCycleUI();
+  });
+
   el.countSelector.addEventListener("click", (e) => {
     const btn = e.target.closest(".seg-btn");
     if (!btn) return;
@@ -704,7 +803,8 @@
     updateCycleUI();
   });
   el.resetCycleBtn.addEventListener("click", () => {
-    seenIds.clear();
+    const pool = getCategoryPool(selectedCategory);
+    pool.forEach((q) => seenIds.delete(q.id));
     saveSeen();
     updateCycleUI();
   });

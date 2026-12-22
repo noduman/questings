@@ -75,7 +75,18 @@
           </div>
 
           <div class="settings-panel">
-            <div class="setting-group">
+            <div class="setting-group setting-group-stack">
+              <div class="setting-label-row">
+                <span class="setting-label">Категория вопросов</span>
+                <span class="muted small" id="categoryHint">Все вопросы из базы</span>
+              </div>
+              <div class="segmented segmented-wrap" id="categorySelector" role="radiogroup" aria-label="Категория вопросов">
+                <button type="button" class="seg-btn active" data-category="all">Все вопросы (500)</button>
+                <button type="button" class="seg-btn" data-category="no-pattern">Без паттернов</button>
+              </div>
+            </div>
+
+            <div class="setting-group setting-group-divider">
               <span class="setting-label">Количество вопросов</span>
               <div class="segmented" id="countSelector" role="radiogroup" aria-label="Количество вопросов">
                 <button type="button" class="seg-btn" data-count="25">25</button>
@@ -92,7 +103,7 @@
 
             <div class="cycle-setting">
               <label class="toggle-row">
-                <span>Без повторов (пройти все 500)</span>
+                <span id="noRepeatLabel">Без повторов (пройти все 500)</span>
                 <input type="checkbox" id="noRepeatToggle" checked />
               </label>
               <div class="cycle-status" id="cycleStatusRow">
